@@ -1,4 +1,4 @@
-name: gameBoxOS Create
+name: Build gameBox OS ISO
 on:
   workflow_dispatch:
   push:

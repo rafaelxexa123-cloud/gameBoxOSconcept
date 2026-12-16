@@ -1,0 +1,35 @@
+name: Build gameBox OS ISO
+on:
+  workflow_dispatch:
+  push:
+    paths: ['gameboxos-base.zip']
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Unzip project
+        run: unzip -q gameboxos-base.zip
+      - name: Build ISO in Debian trixie
+        run: |
+          docker run --rm --privileged -e DEBIAN_FRONTEND=noninteractive \
+            -v "$PWD/gameboxos-base":/work -w /work debian:trixie \
+            bash -c "apt-get update && ./build.sh"
+      - name: Collect output
+        if: always()
+        run: |
+          mkdir -p out
+          sudo cp gameboxos-base/build.log out/ || true
+          sudo mv gameboxos-base/*.iso out/gameBoxOS.iso || true
+          sudo chown -R "$USER" out
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gameBoxOS
+          path: out/
+          retention-days: 7
+          compression-level: 0
